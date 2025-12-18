@@ -1,0 +1,623 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dagar Baby! — One‑Page Reveal (Realtime Votes + Countdown)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --text: #eef2ff; /* slightly brighter for contrast */
+      --girl: #ec4899; --girl2: #f472b6; /* semantic kept */
+      --boy:  #3b82f6; --boy2:  #60a5fa; /* semantic kept */
+      --muted: #b7c0d6;
+      --accent: #f59e0b;
+      --success: #10b981;
+
+      /* Neon accents */
+      --neon-pink: #ff88d0;
+      --neon-blue: #7cc7ff;
+      --neon-gold: #ffd36a;
+    }
+
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+
+      background:
+        radial-gradient(1200px 600px at 50% -50%, #1b2533, var(--bg)),
+        radial-gradient(280px 280px at 50% 120%, rgba(255,255,255,0.06), transparent);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      display: grid; place-items: center; min-height: 100vh;
+    }
+    .container {
+      width: min(760px, 92vw);
+      background: rgba(17,24,39,.72);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow:
+        0 32px 80px rgba(0,0,0,.40),
+        0 0 0 1px rgba(255,255,255,.06) inset,
+        0 10px 30px rgba(124, 199, 255, 0.12);
+      backdrop-filter: blur(8px);
+    }
+
+    .titlebar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .titlebar .title { margin: 0; font-size: 2.1rem; letter-spacing: 0.2px; }
+
+    .sub { opacity: .9; margin: 0 0 14px; text-align: center; color: var(--muted); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 10px; }
+
+    button, .link-btn {
+      appearance: none; border: 0; border-radius: 12px;
+      padding: 14px 16px; color: white; cursor: pointer;
+      font-weight: 700; letter-spacing: .2px;
+      transition: transform .06s ease, box-shadow .2s ease, filter .2s ease;
+      box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 14px rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+    }
+    button:hover, .link-btn:hover { transform: translateY(-1px); filter: brightness(1.06) }
+    button[disabled] { opacity: .6; cursor: not-allowed }
+
+    .girl { background: linear-gradient(135deg, var(--girl), var(--girl2)); box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 18px rgba(255, 136, 208, .45); }
+    .boy  { background: linear-gradient(135deg, var(--boy),  var(--boy2));  box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 18px rgba(124, 199, 255, .45); }
+    .start { background: linear-gradient(135deg, #f59e0b, #fbbf24); box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 18px rgba(255, 211, 106, .45); }
+    .crack { background: linear-gradient(135deg, #10b981, #34d399); box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 18px rgba(16, 185, 129, .45); }
+    .reset { background: #374151; box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+
+    .count {
+      background: rgba(11,16,32,0.7); border: 1px solid rgba(255,255,255,.10);
+      border-radius: 12px; padding: 12px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 1.05rem;
+      box-shadow: 0 8px 18px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .count strong { font-size: 1.3rem }
+
+    .timer {
+      margin-top: 16px;
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; font-size: 1.2rem;
+    }
+    .badge {
+      display:inline-block; padding: 8px 12px;
+      border-radius: 12px; background: rgba(11,16,32,0.7); border: 1px solid rgba(255,255,255,.10);
+      min-width: 48px; text-align:center;
+      box-shadow: 0 8px 18px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .egg {
+      margin-top: 18px;
+      display: grid; place-items: center;
+    }
+    .egg-shape {
+      width: 120px; height: 160px;
+      background: radial-gradient(80px 140px at 50% 40%, #fff 0%, #f7f8fb 60%, #e8eaf0 100%);
+      border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+      box-shadow:
+        inset 0 -12px 24px rgba(0,0,0,.08),
+        0 22px 40px rgba(0,0,0,.35),
+        0 0 22px rgba(124, 199, 255, 0.25);
+      position: relative;
+      transition: transform .3s ease, filter .3s ease, box-shadow .3s ease;
+    }
+    .egg-lock { position:absolute; bottom:-10px; right:-10px; font-size: 1.2rem; }
+    .egg--unlock { filter: saturate(1.15) brightness(1.06); transform: translateY(-2px) rotate(-2deg); animation: wobble 1.2s ease-in-out infinite; }
+    .egg--cracked::after {
+      content: "✳︎✷✦✷✳︎"; color: var(--accent);
+      position:absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 1.6rem;
+      text-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+    }
+
+    .egg--girlGlow {
+      box-shadow:
+        inset 0 -12px 24px rgba(0,0,0,.08),
+        0 22px 40px rgba(0,0,0,.35),
+        0 0 26px rgba(255, 136, 208, 0.55),
+        0 0 0 3px rgba(255, 136, 208, 0.45);
+    }
+    .egg--boyGlow {
+      box-shadow:
+        inset 0 -12px 24px rgba(0,0,0,.08),
+        0 22px 40px rgba(0,0,0,.35),
+        0 0 26px rgba(124, 199, 255, 0.55),
+        0 0 0 3px rgba(124, 199, 255, 0.45);
+    }
+
+    .footer { margin-top: 18px; font-size: .9rem; opacity: .78;
+      display: flex; justify-content: space-between; align-items: baseline; }
+    .muted { color: var(--muted) }
+
+    .reveal {
+      position: fixed; inset: 0; display: none;
+      background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+      z-index: 20; align-items:center; justify-content:center;
+    }
+    .reveal.show { display:flex }
+    .card {
+      background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(255,255,255,.16);
+      border-radius: 18px; padding: 26px; width: min(560px, 92vw);
+      box-shadow:
+        0 30px 80px rgba(0,0,0,.45),
+        0 0 0 1px rgba(255,255,255,.06) inset,
+        0 0 28px rgba(124, 199, 255, 0.18);
+      text-align: center;
+      position: relative; /* for confetti canvas overlay */
+      overflow: hidden;   /* keep confetti within card */
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.8rem }
+
+    .reveal-img {
+      display: inline-block;
+      width: min(280px, 70vw);
+      max-height: 60vh;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 10px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .confetti-canvas {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .link-btn {
+      display: inline-block;
+      padding: 10px 12px; border-radius: 10px; color: #111827;
+      background: linear-gradient(135deg, var(--neon-gold), #fbbf24);
+      box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 12px rgba(255, 211, 106, .6);
+      text-decoration: none;
+    }
+    .link-btn:focus-visible {
+      outline: 2px solid #fff; outline-offset: 3px;
+      box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.4);
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 2px solid #fff; outline-offset: 3px;
+    }
+
+    @keyframes wobble {
+      0% { transform: translateY(-2px) rotate(-2deg); }
+      25% { transform: translateY(-1px) rotate(1.5deg); }
+      50% { transform: translateY(0) rotate(-1deg); }
+      75% { transform: translateY(-1px) rotate(1deg); }
+      100% { transform: translateY(-2px) rotate(-2deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+      .egg--unlock { transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+
+    <div class="titlebar">
+      <h1 class="title">🎉 Dagar Baby! Reveal</h1>
+
+      <a href="parents.html" class="link-btn" target="_blank" rel="noopener">Proud Parents</a>
+    </div>
+
+    <p class="sub">Press <strong>Guess</strong> (Girl or Boy) first. Then <strong>Start</strong> to begin the 10‑second countdown. The egg unlocks at <strong>0</strong>-tap <strong>Crack It!</strong> for the surprise.</p>
+
+    <div class="grid">
+      <button id="voteGirl" class="girl" disabled>Guess: Girl</button>
+      <button id="voteBoy"  class="boy"  disabled>Guess: Boy</button>
+    </div>
+
+    <div class="grid">
+      <div class="count">
+        <span>Girl votes</span>
+        <strong id="girlCount">0</strong>
+      </div>
+      <div class="count">
+        <span>Boy votes</span>
+        <strong id="boyCount">0</strong>
+      </div>
+    </div>
+
+    <div class="timer">
+      <span>Countdown:</span>
+      <span id="timeLeft" class="badge">10</span>
+    </div>
+    <div class="grid" style="margin-top: 10px;">
+      <button id="start" class="start" disabled>Start Countdown</button>
+      <button id="crack" class="crack" disabled>Crack It!</button>
+    </div>
+
+    <div class="egg">
+      <div id="egg" class="egg-shape" aria-label="Egg">
+        <span id="eggLock" class="egg-lock">🔒</span>
+      </div>
+    </div>
+
+    <div style="margin-top: 12px; display:flex; gap:10px;">
+      <button id="reset" class="reset" title="Optional for testing" disabled>Reset</button>
+    </div>
+
+    <div class="footer">
+      <span>©2025 Ajay Dagar. No data collected, only memories.</span>
+      <span id="status" class="muted">Connecting…</span>
+    </div>
+  </main>
+
+  <section id="reveal" class="reveal" aria-hidden="true">
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="revealTitle">
+      <h2 id="revealTitle">🎊 Surprise! 🎊</h2>
+
+      <img
+        src="assets/elephant_placeholder.png"
+        alt="Baby elephant"
+        class="reveal-img"
+      />
+
+      <canvas id="confetti" class="confetti-canvas" aria-hidden="true"></canvas>
+
+      <p class="muted" style="margin-top:12px;">Proud Parents</p>
+      <div style="margin-top: 12px;">
+        <button id="closeReveal" class="reset">Close</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Firebase v12 (ES Modules) -->
+  <script type="module">
+    // Import Firebase modules (v12.6.0)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-analytics.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, onSnapshot, updateDoc, increment
+    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+    // ✅ My Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyABVYBO8sFbMM9fIv5eMlhoUZITK-oRMXc",
+      authDomain: "gender-reveal-7084e.firebaseapp.com",
+      projectId: "gender-reveal-7084e",
+      storageBucket: "gender-reveal-7084e.firebasestorage.app",
+      messagingSenderId: "294394033442",
+      appId: "1:294394033442:web:c7fe7f0177b2556510e17b",
+      measurementId: "G-J97E91N7JG"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app); // optional
+    const db = getFirestore(app);
+
+    // DOM handles
+    const girlEl   = document.getElementById("girlCount");
+    const boyEl    = document.getElementById("boyCount");
+    const statusEl = document.getElementById("status");
+    const btnGirl  = document.getElementById("voteGirl");
+    const btnBoy   = document.getElementById("voteBoy");
+    const btnStart = document.getElementById("start");
+    const btnCrack = document.getElementById("crack");
+    const btnReset = document.getElementById("reset");
+    const timeEl   = document.getElementById("timeLeft");
+    const eggEl    = document.getElementById("egg");
+    const eggLock  = document.getElementById("eggLock");
+    const reveal   = document.getElementById("reveal");
+    const closeReveal = document.getElementById("closeReveal");
+
+    // --- Audio: Start (countdown) and Crack (reveal) ---
+    const audioStart = new Audio("assets/calm-reveal-logo-154643.mp3");
+    audioStart.preload = "auto";
+    audioStart.loop = true;       // plays during the countdown
+    audioStart.volume = 0.45;
+
+    const audioCrack = new Audio("assets/baby-babble-70664.mp3");
+    audioCrack.preload = "auto";
+    audioCrack.loop = true;       // background ambient after reveal
+    audioCrack.volume = 0.6;
+
+    // Firestore doc for votes
+    const votesDoc = doc(db, "babyReveal", "votes");
+
+    // Local state (per device)
+    const LS = {
+      votedKey:  "br_hasVoted",
+      choiceKey: "br_choice",
+    };
+    const hasVoted = () => localStorage.getItem(LS.votedKey) === "1";
+    const setVoted = (choice) => {
+      localStorage.setItem(LS.votedKey, "1");
+      localStorage.setItem(LS.choiceKey, choice);
+    };
+
+    function setButtonsEnabled(isConnected) {
+      btnGirl.disabled = !isConnected || hasVoted();
+      btnBoy.disabled  = !isConnected || hasVoted();
+      btnStart.disabled = !isConnected || !hasVoted();
+      btnReset.disabled = !isConnected;
+    }
+
+    function updateEggGlow() {
+      const choice = localStorage.getItem(LS.choiceKey);
+      eggEl.classList.remove("egg--girlGlow","egg--boyGlow");
+      if (choice === "girl") eggEl.classList.add("egg--girlGlow");
+      else if (choice === "boy") eggEl.classList.add("egg--boyGlow");
+    }
+
+    (async () => {
+      try {
+        const existing = await getDoc(votesDoc);
+        if (!existing.exists()) {
+          await setDoc(votesDoc, { girl: 0, boy: 0 });
+        }
+      } catch (e) {
+        console.error("Init error:", e);
+      }
+    })();
+
+    // Real-time listener (updates counts across all devices)
+    onSnapshot(
+      votesDoc,
+      (snap) => {
+        const data = snap.data() || { girl: 0, boy: 0 };
+        girlEl.textContent = data.girl ?? 0;
+        boyEl.textContent  = data.boy ?? 0;
+        statusEl.textContent = "Live";
+        setButtonsEnabled(true);
+      },
+      (err) => {
+        console.error("Snapshot error:", err);
+        statusEl.textContent = "Disconnected";
+        setButtonsEnabled(false);
+      }
+    );
+
+    // Vote once per device (guards double taps with localStorage)
+    btnGirl.addEventListener("click", async () => {
+      if (hasVoted()) return;
+      try {
+        await updateDoc(votesDoc, { girl: increment(1) });
+        setVoted("girl");
+        setButtonsEnabled(true);
+        updateEggGlow(); // apply pink glow
+      } catch (e) { console.error("Vote girl failed:", e); }
+    });
+
+    btnBoy.addEventListener("click", async () => {
+      if (hasVoted()) return;
+      try {
+        await updateDoc(votesDoc, { boy: increment(1) });
+        setVoted("boy");
+        setButtonsEnabled(true);
+        updateEggGlow(); // apply blue glow
+      } catch (e) { console.error("Vote boy failed:", e); }
+    });
+
+    // Countdown logic (gated until user has guessed)
+    let timerId = null;
+    let time = 10;
+
+    function updateTimerUI() {
+      timeEl.textContent = String(time);
+      if (time <= 0) {
+        // Unlock egg + enable Crack It!
+        eggEl.classList.add("egg--unlock");
+        eggLock.textContent = "🔓";
+        btnCrack.disabled = false;
+        btnStart.disabled = true;
+
+        // ⏹️ Stop countdown audio at unlock
+        audioStart.pause();
+        audioStart.currentTime = 0;
+      } else {
+        btnCrack.disabled = true;
+        eggEl.classList.remove("egg--unlock");
+        eggLock.textContent = "🔒";
+      }
+    }
+
+    btnStart.addEventListener("click", () => {
+      if (!hasVoted()) return; // safety
+      // Reset and start
+      clearInterval(timerId);
+      time = 10;
+      updateTimerUI();
+      btnStart.disabled = true;
+      btnGirl.disabled = true;
+      btnBoy.disabled  = true;
+
+      // ▶️ Start audio for countdown
+      try {
+        audioCrack.pause(); audioCrack.currentTime = 0;
+        audioStart.currentTime = 0;
+        audioStart.play();
+      } catch (e) { console.warn("Audio start play failed:", e); }
+
+      timerId = setInterval(() => {
+        time -= 1;
+        updateTimerUI();
+        if (time <= 0) {
+          clearInterval(timerId);
+        }
+      }, 1000);
+    });
+
+    // -------- Confetti (canvas) ----------
+    const confettiCanvas = document.getElementById('confetti');
+    let confettiCtx = null;
+    let confettiRAF = null;
+    let confettiParticles = [];
+    let confettiRunning = false;
+    const confettiColors = ["#ff88d0", "#7cc7ff", "#ffd36a", "#f472b6", "#60a5fa", "#c0f5a7"];
+
+    function sizeConfettiCanvas() {
+      const card = confettiCanvas.parentElement;
+      confettiCanvas.width  = Math.floor(card.clientWidth);
+      confettiCanvas.height = Math.floor(card.clientHeight);
+    }
+
+    function makeParticle() {
+      const w = confettiCanvas.width, h = confettiCanvas.height;
+      return {
+        x: Math.random() * w,
+        y: -10 - Math.random() * 40,
+        r: 4 + Math.random() * 6,        // size
+        c: confettiColors[(Math.random() * confettiColors.length) | 0],
+        vx: -1 + Math.random() * 2,      // drift
+        vy: 1 + Math.random() * 3,       // fall speed
+        rot: Math.random() * Math.PI * 2,
+        vr: (-0.05 + Math.random() * 0.1),
+        alpha: 1,
+        va: 0.003 + Math.random() * 0.008
+      };
+    }
+
+    function drawParticle(p) {
+      confettiCtx.save();
+      confettiCtx.globalAlpha = p.alpha;
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.fillStyle = p.c;
+      // small rectangle as confetti
+      confettiCtx.fillRect(-p.r/2, -p.r/2, p.r, p.r * 1.6);
+      confettiCtx.restore();
+    }
+
+    function stepConfetti() {
+      const w = confettiCanvas.width, h = confettiCanvas.height;
+      confettiCtx.clearRect(0, 0, w, h);
+
+      if (confettiRunning && confettiParticles.length < 160) {
+        for (let i = 0; i < 6; i++) confettiParticles.push(makeParticle());
+      }
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.alpha -= p.va;
+        drawParticle(p);
+        if (p.y > h + 20 || p.alpha <= 0) confettiParticles.splice(i, 1);
+      }
+
+      if (confettiRunning || confettiParticles.length) {
+        confettiRAF = requestAnimationFrame(stepConfetti);
+      }
+    }
+
+    function startConfetti() {
+      if (!confettiCanvas) return;
+      confettiCtx = confettiCanvas.getContext('2d');
+      sizeConfettiCanvas();
+      confettiParticles = [];
+      confettiRunning = true;
+      stepConfetti();
+
+      setTimeout(() => { confettiRunning = false; }, 4000);
+      window.addEventListener('resize', sizeConfettiCanvas);
+    }
+
+    function stopConfetti() {
+      confettiRunning = false;
+      confettiParticles = [];
+      if (confettiRAF) cancelAnimationFrame(confettiRAF);
+      if (confettiCtx) {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+      window.removeEventListener('resize', sizeConfettiCanvas);
+    }
+    // -------------------------------------
+
+    btnCrack.addEventListener("click", () => {
+      if (time > 0) return; // must be unlocked
+      eggEl.classList.add("egg--cracked");
+      reveal.classList.add("show");
+      reveal.setAttribute("aria-hidden", "false");
+
+      // start confetti on the reveal card
+      startConfetti();
+
+      // 🎵 Switch to reveal audio
+      try {
+        audioStart.pause(); audioStart.currentTime = 0;
+        audioCrack.currentTime = 0;
+        audioCrack.play();
+      } catch (e) { console.warn("Audio crack play failed:", e); }
+    });
+
+    // Close overlay
+    closeReveal.addEventListener("click", () => {
+      reveal.classList.remove("show");
+      reveal.setAttribute("aria-hidden", "true");
+
+      // stop confetti
+      stopConfetti();
+
+      // ⏹️ Stop reveal audio on close
+      audioCrack.pause();
+      audioCrack.currentTime = 0;
+    });
+
+    // ✅ Reset: local-only UI reset AND (if user had voted) deduct their single vote safely
+    btnReset.addEventListener("click", async () => {
+      try {
+        const choice = localStorage.getItem(LS.choiceKey);
+
+        // If this device had cast a vote, attempt to decrement that choice (never below 0)
+        if (hasVoted() && choice) {
+          try {
+            const snap = await getDoc(votesDoc);
+            const data = snap.data() || { girl: 0, boy: 0 };
+
+            if (choice === "girl" && (data.girl ?? 0) > 0) {
+              await updateDoc(votesDoc, { girl: increment(-1) });
+            } else if (choice === "boy" && (data.boy ?? 0) > 0) {
+              await updateDoc(votesDoc, { boy: increment(-1) });
+            }
+          } catch (e) {
+            console.warn("Vote decrement failed (will continue local reset):", e);
+          }
+        }
+
+        // Local reset (UI + audio + localStorage)
+        localStorage.removeItem(LS.votedKey);
+        localStorage.removeItem(LS.choiceKey);
+
+        btnGirl.disabled = false;
+        btnBoy.disabled  = false;
+        btnStart.disabled = true;
+        btnCrack.disabled = true;
+
+        time = 10;
+        updateTimerUI();
+
+        eggEl.classList.remove("egg--cracked", "egg--unlock", "egg--girlGlow", "egg--boyGlow");
+        eggLock.textContent = "🔒";
+
+        // ⏹️ Stop any playing audio
+        audioStart.pause(); audioStart.currentTime = 0;
+        audioCrack.pause(); audioCrack.currentTime = 0;
+
+      } catch (e) {
+        console.error("Reset failed:", e);
+      }
+    });
+
+    if (hasVoted()) {
+      btnGirl.disabled = true;
+      btnBoy.disabled  = true;
+      btnStart.disabled = false;
+      updateEggGlow(); // show glow from previous choice
+    }
+
+    // Initial UI state
+    updateTimerUI();
+  </script>
+</body>
